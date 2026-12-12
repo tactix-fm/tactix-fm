@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тактик FM27</title>
+<meta name="description" content="Тактический помощник для Football Manager 27: выберите лигу, позицию в таблице и стиль игры, получите схемы, роли, атрибуты для скаутинга и глубину состава.">
+<meta name="theme-color" content="#0D111C">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Тактик FM27">
+<meta property="og:description" content="Схемы, роли и атрибуты для скаутинга под ваш стиль игры в Football Manager 27.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230D111C%27/%3E%3Cpath d=%27M16 18h32M32 18v30M20 46l24-24%27 stroke=%27%2300E5A8%27 stroke-width=%278%27 stroke-linecap=%27round%27 fill=%27none%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="deco deco-l" aria-hidden="true"><svg id="decoPitch" viewBox="0 0 200 300"><g class="mk"><rect x="1" y="1" width="198" height="298" rx="6"/><line x1="1" y1="150" x2="199" y2="150"/><circle cx="100" cy="150" r="26"/><rect x="50" y="1" width="100" height="42"/><rect x="72" y="1" width="56" height="16"/><rect x="50" y="257" width="100" height="42"/><rect x="72" y="283" width="56" height="16"/></g><g id="decoDots"></g></svg><div class="deco-cap" id="decoCapL"></div></div>
+<div class="deco deco-r" aria-hidden="true"><svg id="decoRadar" viewBox="0 0 240 250"><g id="radarRings"></g><g id="radarGrid"></g><polygon id="radarPoly" points=""/><g id="radarDots"></g></svg><div class="deco-cap" id="decoCapR"></div></div>
+
+<div class="sa-band" aria-hidden="true"></div>
+<nav class="topnav" id="topnav" aria-label="Разделы сайта">
+  <div class="tn-in">
+    <a class="tn-logo" href="#tactics" aria-label="Tactix FM27"><span>TACTI<span class="x">X</span></span><sup>FM</sup></a>
+    <div class="tn-tabs">
+      <a href="#tactics" data-v="tactics" aria-current="page">Тактика</a>
+      <a href="#guides" data-v="guides">Гайды и советы</a>
+      <a href="#mods" data-v="mods">Моды и аддоны</a>
+    </div>
+    <div class="lang" id="lang" role="group" aria-label="Language">
+      <svg class="lang-g" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg>
+      <span class="lang-b"><span class="lang-i" aria-hidden="true"></span>
+      <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button></span>
+    </div>
+  </div>
+</nav>
+
+<div class="view" id="v-tactics">
+<header class="hero">
+  <img src="img/hero.jpg" alt="Tactix FM27: тренер и игроки празднуют гол на ночном стадионе" width="2400" height="1029" fetchpriority="high">
+  <h1 class="sr">Тактик FM27</h1>
+  <p class="sr">Выберите стиль игры, и страница соберёт схемы, роли на каждой позиции и атрибуты для поиска игроков под эти роли.</p>
+</header>
+
+<main class="wrap">
+  <section class="panel setup" aria-label="Уровень клуба">
+    <div class="lvl" id="lvl">
+      <div class="lvl-step"><span class="label"><i class="lvl-n">1</i>Лига</span><div class="chips" id="lvLeague" role="group" aria-label="Лига"></div></div>
+      <div class="lvl-step"><span class="label"><i class="lvl-n">2</i>Позиция в таблице</span><div class="chips" id="lvPos" role="group" aria-label="Позиция в таблице"></div></div>
+      <div class="lvl-info"><span class="badge" id="tierBadge"></span><p class="note" id="lvlHint"></p></div>
+    </div>
+    <div class="field full">
+      <span class="label">Стиль игры</span>
+      <div class="chips" id="styles" role="group" aria-label="Стиль игры"></div>
+    </div>
+    <div class="field full" id="traitsBox">
+      <div class="tr-head"><span class="label">Что есть в составе</span><span class="tr-count" id="trCount"></span><button type="button" class="tr-clear" id="trClear" hidden>Сбросить</button></div>
+      <div class="tgroups" id="traits"></div>
+      <button type="button" class="tr-more" id="trMore" aria-expanded="false"></button>
+      <div class="tr-hint" id="trHint" aria-live="polite"></div>
+    </div>
+    <div class="field full" id="styleInfo"></div>
+  </section>
+
+  <section class="panel scheme" id="schemeBar">
+    <span class="label">Схема</span>
+        <div class="chips" id="forms" role="group" aria-label="Схема" style="margin-top:8px"></div>
+        <p class="note hint" id="formWhy" style="margin:8px 0 0"></p>
+        
+    <div class="callout small" id="formInfo" style="margin-top:14px"></div>
+  </section>
+
+  <section class="board">
+    <div class="pitch-col">
+      <div class="pitch" id="pitch">
+        <i class="box-top"></i><i class="box-bot"></i><i class="half"></i><i class="circle"></i><i class="arrow">Атака</i><span class="clip" aria-hidden="true"></span><div class="mv-steps" id="mvSteps" aria-live="polite" hidden></div>
+        <svg class="arrows" viewBox="0 0 100 140" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 6 6" refX="4.5" refY="3" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L6 3L0 6z" fill="currentColor"/></marker><radialGradient id="heatG"><stop offset="0" stop-color="#FFC857" stop-opacity=".6"/><stop offset=".6" stop-color="#FFC857" stop-opacity=".22"/><stop offset="1" stop-color="#FFC857" stop-opacity="0"/></radialGradient><marker id="ahp" viewBox="0 0 6 6" refX="4.5" refY="3" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L6 3L0 6z" fill="#fff"/></marker></defs><g id="moveG"></g><g id="arrowG"></g></svg>
+      </div>
+      <div class="panel" id="depth">
+        <h2>Глубина состава</h2>
+        <p class="note" style="margin:4px 0 12px">Сколько игроков нужно на группу в этой схеме. Впишите, сколько их у вас.</p>
+        <div class="field" style="margin-bottom:12px"><label class="label" for="load">Нагрузка в сезоне</label>
+          <select id="load">
+            <option value="normal">Обычная: 48–51 матч</option>
+            <option value="heavy">Высокая: 55–60 матчей (глубокие кубки)</option>
+          </select></div>
+        <div class="scroll"><table class="lineup depth" id="depthTable"><thead><tr><th>Группа</th><th class="c">Нужно</th><th class="c">У вас</th><th>Вывод</th></tr></thead><tbody id="depthBody"></tbody><tfoot id="depthFoot"></tfoot></table></div>
+        <p class="note" id="depthTotal" style="margin:10px 0 0"></p>
+        <details class="more"><summary>Как сэкономить на составе</summary><ul class="tips" id="depthNotes"></ul></details>
+      </div>
+      <div class="panel">
+        <h3>Как играть в этом стиле</h3>
+        <ul class="tips" id="tips"></ul>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel" id="slotPanel" aria-live="polite"></div>
+      <div class="panel">
+        <h2>Состав по ролям</h2>
+        <p class="note" style="margin:4px 0 12px">Наведите на карточку, чтобы подсветить игрока на поле. Нажмите, чтобы открыть атрибуты роли.</p>
+        <div class="lu" id="lineupBody"></div>
+      </div>
+    </div>
+  </section>
+
+
+
+  <section class="panel" id="cmp">
+    <h2>Как меняется состав при другой схеме</h2>
+    <p class="note" style="margin:4px 0 10px">Рекомендуемое число игроков по группам. Текущая схема выделена.</p>
+    <div class="scroll"><table class="lineup depth" id="cmpTable"><thead id="cmpHead"></thead><tbody id="cmpBody"></tbody></table></div>
+    <p class="note" style="margin:12px 0 0">Сезон в Чемпионшипе: 46 матчей лиги, в Кубке Англии и Кубке лиги минимум по одному матчу (итого от 48), плей-офф добавляет 2–3 матча, а при глубоком пути в кубках набегает 55–60 игр. Универсальные игроки, закрывающие несколько позиций, позволяют держать состав меньше.</p>
+  </section>
+
+  <details class="panel" id="fit">
+    <summary><h2>Подходит ли игрок?</h2><span class="note">Выберите позицию, введите атрибуты и получите вердикт</span></summary>
+    <div class="fit-steps">
+      <div class="fstep">
+        <span class="label"><i class="lvl-n">1</i>Позиция и роль</span>
+        <div class="chips" id="fitPos" role="group" aria-label="Позиция"></div>
+        <div class="row">
+          <div class="field" style="flex:1 1 220px"><label class="label" for="fitRole">Роль</label><select id="fitRole"></select></div>
+          <div class="field" style="flex:1 1 200px"><label class="label" for="pname">Имя игрока</label><input id="pname" type="text" maxlength="40" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="fstep">
+        <span class="label"><i class="lvl-n">2</i>Ключевые атрибуты <span class="fi-sub">1–20, рядом порог для вашего уровня</span></span>
+        <div class="grid" id="fitKey"></div>
+      </div>
+      <details class="fstep more" id="fitSecBox">
+        <summary><i class="lvl-n">3</i>Второстепенные атрибуты <span class="fi-sub">необязательно, <span id="fitSecCount">0</span> полей</span></summary>
+        <div class="grid" id="fitSec"></div>
+      </details>
+      <div class="row">
+        <button class="btn" id="sample" type="button">Подставить пример</button>
+        <button class="btn" id="reset" type="button">Очистить</button>
+      </div>
+      <div class="fv" id="fitOut" aria-live="polite"></div>
+    </div>
+  </details>
+</main>
+</div>
+
+<section class="view pg" id="v-guides" hidden aria-labelledby="gH">
+  <div class="phead"><div class="eyebrow">Football Manager 27</div><h1 id="gH">Гайды и советы</h1>
+  <p class="lead">Короткие разборы: как собрать тактику, на что смотреть при покупке игроков и как не перегрузить состав.</p></div>
+  <div class="panel lvl-card" id="gLevel"></div>
+  <div class="chips" id="gFilter" role="group" aria-label="Тема"></div>
+  <div class="pgrid" id="gList"></div>
+  <div class="panel"><h2>Источники</h2><ul class="src" id="gSrc"></ul></div>
+</section>
+
+<section class="view pg" id="v-mods" hidden aria-labelledby="mH">
+  <div class="phead"><div class="eyebrow">Football Manager 27</div><h1 id="mH">Моды и аддоны</h1>
+  <p class="lead">Графика, скины, утилиты и данные для FM27: что делает каждый мод, где его искать и чем он рискует.</p></div>
+  <div class="notice warn"><b>Сведения на середину ноября 2026.</b> Моды обновляются после патчей игры, поэтому перед установкой сверьте версию мода с вашей версией FM27 на странице автора. Список составлен по обзору сообщества, это не проверенный каталог.</div>
+  <div class="chips" id="mFilter" role="group" aria-label="Категория"></div>
+  <div class="pgrid" id="mList"></div>
+  <div class="pgrid">
+    <div class="panel"><h2>Steam Workshop</h2>
+      <ul class="gcard-ul src" id="mWork" style="margin-top:10px"></ul></div>
+    <div class="panel"><h2>Как устанавливать</h2>
+      <ol class="steps" id="mSteps"></ol></div>
+  </div>
+  <div class="panel"><h2>Осторожно</h2><ul class="src" id="mCaut" style="margin-top:10px"></ul></div>
+  <div class="panel"><h2>Источники</h2><ul class="src" id="mSrc"></ul></div>
+</section>
+
+<script src="js/app.js"></script>
+</body>
+</html>
