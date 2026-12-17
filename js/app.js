@@ -1286,7 +1286,7 @@ function renderStyles(){
     if(tg.children.length)b.appendChild(tg);
     b.setAttribute("aria-pressed",String(id===st.style));
     b.addEventListener("click",function(){
-      st.style=id;st.over={};st.ovo={};st.block="";st.sel=0;
+      st.style=id;st.over={};st.ovo={};st.block="";st.sel=0;track('select_style',{style:id});
       if(S[id].forms.indexOf(st.form)<0)st.form=sortedForms()[0].f;
       save();renderAll();
     });
@@ -1354,12 +1354,13 @@ function renderForms0(){
     if(F[o.f].x){var xg=document.createElement("span");xg.className="tag sq";xg.textContent=T("эксперимент");b.appendChild(xg)}
     if(o.f===top){var tg=document.createElement("span");tg.className="tag";tg.textContent=T("лучше всего");b.appendChild(tg)}
     b.setAttribute("aria-pressed",String(o.f===st.form));
-    b.addEventListener("click",function(){st.form=o.f;st.userForm=true;st.over={};st.sel=0;save();renderAll()});
+    b.addEventListener("click",function(){st.form=o.f;st.userForm=true;st.over={};st.sel=0;track('select_formation',{formation:o.f,style:st.style});save();renderAll()});
     box.appendChild(b);
   });
   var cur=order.filter(function(o){return o.f===st.form})[0];
   $("formWhy").textContent=cur&&cur.why.length?T("Подходит вашему составу: ")+cur.why.join(", ")+".":T("Отметьте сильные стороны состава, и порядок схем изменится.");
 }
+function track(n,o){try{if(typeof window.gtag==='function')window.gtag('event',n,o||{})}catch(e){}}
 function mkList(items){var ul=document.createElement("ul");items.forEach(function(t){var li=document.createElement("li");li.textContent=t;ul.appendChild(li)});return ul}
 function mkTwo(cons,avoid){
   var two=document.createElement("div");two.className="two";
@@ -2427,7 +2428,7 @@ function renderLevel(){
       if(map[k].ex){b.classList.add("chip-ex");var sm=document.createElement("small");sm.textContent=map[k].ex;b.appendChild(sm);b.title=map[k].exf}
       b.setAttribute("aria-pressed",String(st[key]===k));
       b.addEventListener("click",function(){
-        if(st[key]===k)return;st[key]=k;save();renderLevel();renderStyles();renderPanel();buildFit();renderFit();
+        if(st[key]===k)return;st[key]=k;track(key==='league'?'select_league':'select_position',{value:k});save();renderLevel();renderStyles();renderPanel();buildFit();renderFit();
       });
       box.appendChild(b);
     });
@@ -2621,7 +2622,7 @@ var curView="";
 function route(first){
   var h=(location.hash||"").replace("#",""),v=(h==="guides"||h==="schemes")?h:"tactics";
   if(v===curView)return;
-  curView=v;
+  curView=v;if(!first)track('open_tab',{tab:v});
   ["tactics","guides","schemes"].forEach(function(n){var e=$("v-"+n);if(e)e.hidden=(n!==v)});
   document.body.setAttribute("data-view",v);
   Array.prototype.forEach.call(document.querySelectorAll(".tn-tabs a"),function(a){if(a.getAttribute("data-v")===v){a.setAttribute("aria-current","page");try{var tb=a.parentNode;if(tb.scrollWidth>tb.clientWidth)tb.scrollLeft=a.offsetLeft-(tb.clientWidth-a.offsetWidth)/2}catch(e){}}else a.removeAttribute("aria-current")});
@@ -2851,7 +2852,7 @@ function cardEl(sc,opts){
 function schSaveNew(sc,msgEl){
   var m=msgEl?$(msgEl):null;
   if(schemes.length>=SCH_MAX){if(m)m.textContent=TF(T("Можно хранить не больше {0} схем: удалите ненужные."),SCH_MAX);return}
-  sc.id=schId();sc.ts=Date.now();schemes.unshift(sc);schStore();
+  sc.id=schId();sc.ts=Date.now();schemes.unshift(sc);schStore();track('save_scheme',{formation:sc.form,style:sc.style});
   if(m)m.textContent=T("Схема сохранена во вкладке «Мои схемы».");
   if(curView==="schemes")renderSchemes();
 }
@@ -2966,7 +2967,7 @@ function applyLang(){
 }
 function setLang(l){
   if(l===LANG||!I18N[l]&&l!=="ru")return;
-  LANG=l;try{localStorage.setItem("fm27-lang",l)}catch(e){}
+  LANG=l;try{localStorage.setItem("fm27-lang",l)}catch(e){}track('change_language',{language:l});
   applyLang();
 }
 Array.prototype.forEach.call(document.querySelectorAll("#lang button"),function(b){b.addEventListener("click",function(){setLang(b.getAttribute("data-lang"))})});
