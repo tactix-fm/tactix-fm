@@ -562,6 +562,27 @@ audio{width:100%;height:36px;margin-top:8px}
 .s3 .r2-head,.s3 .r2-bot{animation:none}
 @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){.s3-bokeh i,.s3-smoke,.s3-crowd{animation:none}}
+.jk-text{min-height:104px;font-size:16px}
+.jk-more{margin-top:14px}
+.jk-more summary{list-style:none;cursor:pointer;font-size:15px;font-weight:600;color:var(--ink2);padding:8px 2px;display:flex;align-items:center;gap:6px}
+.jk-more summary::-webkit-details-marker{display:none}
+.jk-more summary::before{content:"+";display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:11px;background:var(--fill2);font-weight:700;transition:transform .3s var(--spring)}
+.jk-more[open] summary::before{transform:rotate(45deg)}
+.jk-more[open]>*:not(summary){animation:pop .35s var(--ease)}
+.jk-st{margin-top:18px}
+.jk-where{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.jk-fi{flex:none;width:42px;height:32px;border-radius:3px 8px 8px 8px;background:linear-gradient(#E4D0A8,#D6BC8B);position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.jk-fi::before{content:"";position:absolute;left:0;top:-6px;width:17px;height:7px;border-radius:4px 4px 0 0;background:#DCC69B}
+.jk-st.dead .jk-fi{background:linear-gradient(#DAD4C6,#CBC3B1)}.jk-st.dead .jk-fi::before{background:#D3CCBD}
+.jk-nm{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.jk-dots{display:flex;gap:5px}
+.jk-dots i{width:8px;height:8px;border-radius:4px;background:var(--fill2)}
+.jk-dots i.on{background:var(--ink)}
+.jk-why{text-align:center;margin-top:8px}
+.jk-done{text-align:center;font-weight:600;padding:12px;border-radius:14px;background:rgba(30,123,80,.1);color:#1E7B50}
+.jk-links{display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:.5px solid var(--hair)}
+.jk-links button{font-size:14px;color:var(--ink2);padding:6px 2px}
+.jk-links .jk-bin{color:var(--red)}
 </style>
 <div id="stage"></div>
 
@@ -1066,7 +1087,8 @@ R.home=(P,route,idx)=>{
 
 function ideaToJoke(i,status){
   const steps=i.steps||[], texts=[i.text,...steps.map(s=>s.text)].filter(Boolean);
-  const j=newJoke({topic:status==='dead'?(texts[0]||'').slice(0,40):'',premise:texts[texts.length-1]||'',audio:i.audio||null,fromIdea:true,status:status||(steps.length?'draft':'idea'),
+  const first=(i.text||'').trim(), short=first.length&&first.length<=48;
+  const j=newJoke({topic:short?first:(status==='dead'?first.slice(0,40):''),premise:steps.length? (steps.filter(x=>x.text).slice(-1)[0]?.text||'') : (short?'':first),audio:i.audio||null,fromIdea:true,status:status||(steps.length?'draft':'idea'),
     thread:[{text:i.text,audio:i.audio||null,dur:i.dur,at:i.at},...steps]});
   mem.ideas=mem.ideas.filter(x=>x.id!==i.id); save(); return j;
 }
@@ -1177,7 +1199,7 @@ R.idea=(P,route,idx)=>{
   P.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const ta=$('.capture textarea'); ta.value=b.textContent+' — '+ta.value; ta.dispatchEvent(new Event('input',{bubbles:true})); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); });
   P.querySelectorAll('[data-del]').forEach(b=>b.onclick=async e=>{ e.stopPropagation(); if(!await ask('Удалить этот шаг?')) return; const s=i.steps.splice(+b.dataset.del,1)[0]; if(s?.audio) audioDel(s.audio); touch(); refresh(); });
   swipeRows(P.querySelector('.thread'), null, async(a,k)=>{ if(a!=='del'||!await ask('Удалить этот шаг?')) return false; const s=i.steps.splice(+k,1)[0]; if(s?.audio) audioDel(s.audio); touch(); return true; });
-  $('[data-tojoke]').onclick=()=>{ const j=ideaToJoke(i); replaceTop({r:'joke',id:j.id}); toast('Последний шаг стал предпосылкой'); };
+  $('[data-tojoke]').onclick=()=>{ const j=ideaToJoke(i); replaceTop({r:'joke',id:j.id}); toast('Шутка создана — допишите текст'); };
   $('[data-delidea]').onclick=async()=>{ if(!await ask('Удалить идею со всей историей?')) return; [i.audio,...i.steps.map(s=>s.audio)].filter(Boolean).forEach(audioDel); mem.ideas=mem.ideas.filter(x=>x.id!==i.id); save(); pop(); };
 };
 
@@ -1241,7 +1263,7 @@ R.folder=(P,route,idx)=>{
     ${list.length? '' : `<div class="empty"><span class="mono">[ пусто ]</span>${st==='idea'?'Нажмите «+», чтобы завести шутку.':'Сюда попадут шутки с этим статусом.'}</div>`}
     <div class="fly">${list.map((j,k)=>{ const s=jokeStats(j.id); return swRow(j.id, j.status==='dead'?[A_BACK,A_DEL]:[A_DEAD,A_DEL], `
       <button class="note sw-front">
-        <div class="ttl">${esc(j.topic||'Без темы')}${j.attitude? ` <span class="muted" style="font-weight:500">· ${esc(j.attitude)}</span>`:''}</div>
+        <div class="ttl">${esc(j.topic||'Без темы')}</div>
         <div class="sub">${esc(j.premise||'Предпосылка не написана')}</div>
         ${(flag||j.actout||s.n)? `<div class="meta">
           ${flag? `<span class="pill">${stName(j.status)}</span>`:''}
@@ -1261,40 +1283,38 @@ R.folder=(P,route,idx)=>{
   });
 };
 
+const NEXT={idea:{to:'draft',btn:'Перенести в черновик',why:'Когда шутка набросана словами'},
+  draft:{to:'tested',btn:'Отметить: проверена на сцене',why:'Когда хоть раз рассказали её людям'},
+  tested:{to:'works',btn:'Отметить: работает',why:'Когда зал стабильно смеётся'}};
+const PREV={draft:'idea',tested:'draft',works:'tested'};
 R.joke=(P,route,idx)=>{
   const j=joke(route.id); if(!j){ P.innerHTML=''; setTimeout(pop); return; }
-  const st=jokeStats(j.id), dead=j.status==='dead', pi=PIPE.findIndex(s=>s.id===j.status);
+  const st=jokeStats(j.id), dead=j.status==='dead', pi=PIPE.findIndex(s=>s.id===j.status), nx=NEXT[j.status];
   const hist=[]; mem.shows.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(s=>s.items.forEach(e=>{ if(e.jokeId===j.id&&e.rating) hist.push({s,e}); }));
+  const extra=!!(j.actout||j.notes);
   const $=shell(P,idx,{title:j.topic||'Новая шутка',large:false,body:`
-    ${st.flagged&&!dead? `<div class="hint" style="margin:0 0 14px">Шутка провалилась ${st.flops} раза. Перепишите предпосылку или смените позицию — либо отправьте в корзину.</div>`:''}
-    <input class="ink-in title-in" data-k="topic" value="${esc(j.topic)}" placeholder="Тема">
-    <div class="group">
-      <span class="flabel">Позиция</span>
-      <div class="chips" data-att>${ATT.map(a=>`<button class="chip ${j.attitude===a?'on':''}" data-v="${a}">${a}</button>`).join('')}</div>
-      <span class="flabel">Предпосылка</span>
-      <textarea class="field" data-k="premise" placeholder="Что именно в этом ${esc(j.attitude||'странно')}?">${esc(j.premise)}</textarea>
-      <div data-hints></div>
-    </div>
-    <div class="group">
+    ${st.flagged&&!dead? `<div class="hint" style="margin:0 0 14px">Шутка провалилась ${st.flops} раза. Перепишите её или выбросите.</div>`:''}
+    <span class="flabel">Тема</span>
+    <input class="ink-in title-in" data-k="topic" value="${esc(j.topic)}" placeholder="О чём шутка">
+    <span class="flabel" style="margin-top:18px">Текст шутки</span>
+    <textarea class="field jk-text" data-k="premise" placeholder="Как вы её рассказываете">${esc(j.premise)}</textarea>
+    <details class="jk-more" ${extra?'open':''}><summary>Ещё поля <span class="muted">· отыгрыш, заметки</span></summary>
       <span class="flabel">Отыгрыш — слово-напоминание</span>
-      <input class="field" data-k="actout" value="${esc(j.actout)}" placeholder="Одно слово для сцены" style="font-family:var(--mono)">
-      <span class="flabel">Микс</span>
-      <textarea class="field" data-k="mix" placeholder="С чем неожиданным это соединить?">${esc(j.mix)}</textarea>
+      <input class="field" data-k="actout" value="${esc(j.actout)}" placeholder="Одно слово, чтобы вспомнить на сцене" style="font-family:var(--mono)">
       <span class="flabel">Заметки</span>
-      <textarea class="field" data-k="notes" placeholder="Концовки, теги, что поменять">${esc(j.notes)}</textarea>
+      <textarea class="field" data-k="notes" placeholder="Другие концовки, что поменять">${esc(j.notes)}</textarea>
+    </details>
+    <div class="group jk-st ${dead?'dead':''}">
+      <div class="jk-where"><span class="jk-fi"></span><div class="grow"><div class="small muted">Сейчас шутка в папке</div><div class="jk-nm">${esc(stName(j.status))}</div></div>
+        ${dead? '' : `<div class="jk-dots">${PIPE.map((s,k)=>`<i class="${k<=pi?'on':''}"></i>`).join('')}</div>`}</div>
+      ${dead? `<button class="btn pri full" data-move="${j.prevStatus&&j.prevStatus!=='dead'?j.prevStatus:'draft'}">Вернуть из выброшенных</button>`
+        : nx? `<button class="btn pri full jk-next" data-move="${nx.to}">${nx.btn} →</button><div class="small muted jk-why">${nx.why}</div>`
+        : `<div class="jk-done">Готова к выступлениям — добавляйте её в сет</div>`}
+      <div class="jk-links">${PREV[j.status]? `<button data-move="${PREV[j.status]}">← Вернуть в «${stName(PREV[j.status])}»</button>`:'<span></span>'}${dead?'':'<button data-move="dead" class="jk-bin">Выбросить</button>'}</div>
     </div>
-    <div class="group">
-      <span class="flabel">Статус</span>
-      <div class="pipe ${dead?'dead':''}"><div class="track"><i style="width:${dead?0:Math.max(0,pi)/3*100}%"></i></div>
-        ${PIPE.map((s,k)=>`<button data-v="${s.id}" class="${!dead&&k<pi?'done':''} ${!dead&&k===pi?'cur':''}"><span class="dot">${ICON.check}</span>${s.name}</button>`).join('')}</div>
-      <div class="trash"><span>${dead?'Шутка в корзине':'Не работает и не спасти?'}</span><button class="btn sm" data-trash>${dead?'Вернуть':'В корзину'}</button></div>
-    </div>
-    <div class="group">
-      <span class="flabel">На сцене</span>
-      ${st.n? `<div class="stats3"><div><b>${st.avg.toFixed(1)}</b><span>средняя</span></div><div><b>${st.n}</b><span>${plural(st.n,'выход','выхода','выходов')}</span></div><div><b style="color:${st.flops?'var(--red)':'inherit'}">${st.flops}</b><span>провалов</span></div></div>
-        <div style="margin-top:10px">${hist.map(({s,e})=>`<div class="hist"><span>${esc(s.venue||'Без площадки')} <span class="muted">· ${esc(fmtDay(s.date))}</span></span><span class="stars tiny ${e.rating<=FLOP_MAX?'flop':''}">${[1,2,3,4,5].map(n=>`<button class="${e.rating>=n?'on':''}" tabindex="-1">${ICON.star}</button>`).join('')}</span></div>`).join('')}</div>`
-      : '<div class="muted" style="font-size:15px">Ещё не проверялась. Добавьте её в выступление в разделе «Выступления».</div>'}
-    </div>
+    ${st.n? `<div class="group"><span class="flabel">На сцене</span>
+      <div class="stats3"><div><b>${st.avg.toFixed(1)}</b><span>средняя</span></div><div><b>${st.n}</b><span>${plural(st.n,'выход','выхода','выходов')}</span></div><div><b style="color:${st.flops?'var(--red)':'inherit'}">${st.flops}</b><span>провалов</span></div></div>
+      <div style="margin-top:10px">${hist.map(({s,e})=>`<div class="hist"><span>${esc(s.venue||'Без площадки')} <span class="muted">· ${esc(fmtDay(s.date))}</span></span><span class="stars tiny ${e.rating<=FLOP_MAX?'flop':''}">${[1,2,3,4,5].map(n=>`<button class="${e.rating>=n?'on':''}" tabindex="-1">${ICON.star}</button>`).join('')}</span></div>`).join('')}</div></div>`:''}
     ${j.thread?.length? `<div class="sec">История идеи</div><div class="thread" style="margin-top:8px">${j.thread.map((s,k)=>`<div class="step"><div class="when"><span>${k? 'Шаг '+k : 'Исходная мысль'} · ${fmtDate(s.at)}</span></div>${s.text? `<div class="tx">${esc(s.text)}</div>`:''}${s.audio? `${player(s.audio)}`:''}</div>`).join('')}</div>`
       : j.audio? `<div class="sec">Голосовая заметка</div>${player(j.audio)}`:''}
     <button class="btn danger full" data-deljoke style="margin-top:22px">Удалить шутку</button>`});
@@ -1303,23 +1323,18 @@ R.joke=(P,route,idx)=>{
   P.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{
     upd(el.dataset.k,el.value);
     if(el.dataset.k==='topic'){ const t=el.value||'Новая шутка'; $('.bar-t').textContent=t; stack[idx].title=t; }
-    if(el.dataset.k==='premise') hints();
   }));
-  const hints=()=>{ $('[data-hints]').innerHTML=premiseHints($('[data-k=premise]').value).map(h=>`<div class="hint">${esc(h)}</div>`).join(''); };
-  hints();
-  $('[data-att]').onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b) return; const v=b.dataset.v; upd('attitude',j.attitude===v?'':v);
-    P.querySelectorAll('[data-att] .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===j.attitude));
-    $('[data-k=premise]').placeholder='Что именно в этом '+(j.attitude||'странно')+'?'; };
-  P.querySelectorAll('.pipe [data-v]').forEach(b=>b.onclick=()=>{
-    upd('status',b.dataset.v); const k=PIPE.findIndex(s=>s.id===j.status);
-    $('.pipe').classList.remove('dead');
-    P.querySelectorAll('.pipe [data-v]').forEach((x,n)=>{ x.classList.toggle('done',n<k); x.classList.toggle('cur',n===k); });
-    $('.pipe .track i').style.width=(k/3*100)+'%';
-    $('.trash span').textContent='Не работает и не спасти?'; $('[data-trash]').textContent='В корзину';
+  P.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{
+    const to=b.dataset.move;
+    if(to==='dead') j.prevStatus=j.status;
+    upd('status',to);
+    toast(to==='dead'? 'Выброшено' : 'Перенесено в «'+stName(to)+'»');
+    refresh();
+    const g=topEl.querySelector('.jk-st'); if(g&&!reduce()) g.animate([{transform:'scale(.97)'},{transform:'scale(1.02)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.34,1.56,.64,1)'});
   });
-  $('[data-trash]').onclick=()=>{ if(j.status==='dead'){ upd('status',j.prevStatus||'draft'); toast('Шутка вернулась'); } else { j.prevStatus=j.status; upd('status','dead'); toast('Шутка в корзине'); } refresh(); };
   $('[data-deljoke]').onclick=async()=>{ if(!await ask('Удалить шутку? Оценки в выступлениях останутся без названия.')) return; mem.jokes=mem.jokes.filter(x=>x.id!==j.id); save(); pop(); };
 };
+
 
 const WD=['вс','пн','вт','ср','чт','пт','сб'];
 const MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
