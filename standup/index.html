@@ -1263,7 +1263,7 @@ R.folder=(P,route,idx)=>{
     <div class="fly">${list.map((j,k)=>{ const s=jokeStats(j.id); return swRow(j.id, j.status==='dead'?[A_BACK,A_DEL]:[A_DEAD,A_DEL], `
       <button class="note sw-front">
         <div class="ttl">${esc(j.topic||'Без темы')}</div>
-        <div class="sub">${esc(j.premise||'Предпосылка не написана')}</div>
+        <div class="sub">${esc(j.premise||'Текст не написан')}</div>
         ${(flag||j.actout||s.n)? `<div class="meta">
           ${flag? `<span class="pill">${stName(j.status)}</span>`:''}
           ${j.actout? `<span class="pill">отыгрыш: ${esc(j.actout)}</span>`:''}
@@ -1297,12 +1297,6 @@ R.joke=(P,route,idx)=>{
     <input class="ink-in title-in" data-k="topic" value="${esc(j.topic)}" placeholder="О чём шутка">
     <span class="flabel" style="margin-top:18px">Текст шутки</span>
     <textarea class="field jk-text" data-k="premise" placeholder="Как вы её рассказываете">${esc(j.premise)}</textarea>
-    <details class="jk-more" ${extra?'open':''}><summary>Ещё поля <span class="muted">· отыгрыш, заметки</span></summary>
-      <span class="flabel">Отыгрыш — слово-напоминание</span>
-      <input class="field" data-k="actout" value="${esc(j.actout)}" placeholder="Одно слово, чтобы вспомнить на сцене" style="font-family:var(--mono)">
-      <span class="flabel">Заметки</span>
-      <textarea class="field" data-k="notes" placeholder="Другие концовки, что поменять">${esc(j.notes)}</textarea>
-    </details>
     <div class="group jk-st ${dead?'dead':''}">
       <div class="jk-where"><span class="jk-fi"></span><div class="grow"><div class="small muted">Сейчас шутка в папке</div><div class="jk-nm">${esc(stName(j.status))}</div></div>
         ${dead? '' : `<div class="jk-dots">${PIPE.map((s,k)=>`<i class="${k<=pi?'on':''}"></i>`).join('')}</div>`}</div>
