@@ -606,6 +606,15 @@ audio{width:100%;height:36px;margin-top:8px}
 .bpile i:nth-child(2n){background:#E4D9C4;margin-left:2px}
 .bpile b{display:block;height:9px;border-radius:2px;background:linear-gradient(#5F584D,#3C3630);margin-top:1px}
 </style>
+<style>
+.mfrow{display:flex;justify-content:space-between;margin-top:14px;gap:0;margin-left:-4px;margin-right:-4px}
+.mf{flex:1;min-width:0;padding:0;border:0;background:none;text-align:center;-webkit-tap-highlight-color:transparent;transition:transform .3s var(--spring)}
+.mf:active{transform:scale(.93)}
+.mf-svg{display:block;width:58px;height:48px;margin:0 auto;overflow:visible}
+.mf-sheets,.mf-front{transform-box:fill-box}
+.mf em{display:block;margin-top:1px;font-style:normal;font-size:10.5px;color:var(--ink2);white-space:nowrap}
+.mf span{display:block;margin-top:6px;font-size:11px;font-weight:600;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
 <div id="stage"></div>
 
 <script>
@@ -791,7 +800,7 @@ async function pop(){
   if(reduce()){ old.remove(); busy=false; return; }
   old.classList.add('over');
   if(leaving.r==='folder'){
-    const tgt=P.querySelector(`.folder[data-st="${leaving.id}"] .fbody, .bnd[data-st="${leaving.id}"]`);
+    const tgt=P.querySelector(`.folder[data-st="${leaving.id}"] .fbody, .mf[data-st="${leaving.id}"] .mf-svg`);
     const r=tgt? tgt.getBoundingClientRect() : {left:stage.clientWidth/2-50,top:stage.clientHeight/2-40,width:100,height:80};
     old.style.transformOrigin=(r.left+r.width/2)+'px '+(r.top+r.height/2)+'px';
     await Promise.all([anim(old,[{opacity:1,transform:'none',borderRadius:'0px'},{opacity:1,offset:.6},{opacity:0,transform:`scale(${Math.max(.2,r.width/stage.clientWidth)},${Math.max(.15,r.height/stage.clientHeight)})`,borderRadius:'18px'}],{duration:440,easing:'cubic-bezier(.5,0,.3,1)'}),
@@ -1065,10 +1074,10 @@ function typeNames(P){
     fly.setAttribute('style','transform:'+tx); const c=sheet.cloneNode(true); fly.appendChild(c); svg.appendChild(fly);
     sheet.style.opacity=0; l1.textContent=''; l2.textContent='';
     c.style.transformBox='fill-box'; c.style.transformOrigin='50% 50%';
-    c.animate([{transform:'none',opacity:1},{transform:'translateY(-34px) rotate(-3deg)',opacity:1,offset:.28,easing:'cubic-bezier(.4,0,.6,1)'},{transform:'translate(70px,150px) rotate(38deg)',opacity:1,offset:.75},{transform:'translate(86px,200px) rotate(48deg)',opacity:0}],{duration:1300,easing:'cubic-bezier(.5,0,.75,.6)',fill:'forwards'}).onfinish=()=>fly.remove();
+    c.animate([{transform:'none',opacity:1},{transform:'translateY(-26px) rotate(-3deg)',opacity:1,offset:.3,easing:'cubic-bezier(.3,0,.7,1)'},{transform:'translate(54px,30px) rotate(30deg)',opacity:.6,offset:.7},{transform:'translate(70px,60px) rotate(40deg)',opacity:0}],{duration:650,easing:'cubic-bezier(.5,0,.8,.6)',fill:'forwards'}).onfinish=()=>fly.remove();
     lev.animate([{transform:'none'},{transform:'rotate(-25deg)'},{transform:'none'}],{duration:400});
     car.style.transition='transform .45s cubic-bezier(.5,0,.3,1)'; car.style.transform='translateX(20px)';
-    step(()=>{ sheet.style.opacity=1; sheet.animate([{transform:'translateY(70px)'},{transform:'none'}],{duration:650,easing:'cubic-bezier(.2,.7,.3,1)'}); step(next,700); },900);
+    step(()=>{ sheet.style.opacity=1; sheet.animate([{transform:'translateY(70px)'},{transform:'none'}],{duration:500,easing:'cubic-bezier(.2,.7,.3,1)'}); step(next,550); },550);
   }
   function next(){ l1.textContent=''; l2.textContent=''; ni=(ni+1)%LEGENDS.length; show(); }
   show();
@@ -1120,6 +1129,19 @@ function weekCard(){
     <div class="wk">${cols}</div>
     <div class="wk-leg"><span><i class="i"></i>идея</span><span><i class="s"></i>шаг разгона</span><span><i class="tk"></i>выступление</span></div></div>`;
 }
+
+function mfold(s,k){
+  const u=s.id+Math.random().toString(36).slice(2,7), dead=s.id==='dead';
+  const f=dead?'#D8D2C6':'#E6CF9F', f2=dead?'#C8C0B1':'#D3B276', back=dead?'#BDB5A6':'#C9A86C';
+  return `<button class="mf" data-st="${s.id}" aria-label="${s.name}: ${k}"><svg class="mf-svg fb" viewBox="0 0 60 50" aria-hidden="true">
+<defs><linearGradient id="mf${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f}"/><stop offset="1" stop-color="${f2}"/></linearGradient></defs>
+<ellipse cx="30" cy="48.5" rx="24" ry="1.8" fill="rgba(70,52,22,.12)"/>
+<path d="M5 8q0-2.5 2.5-2.5h14.5l3 3.5h27.5q2.5 0 2.5 2.5V46H5z" fill="${back}"/>
+<g class="mf-sheets"><rect x="10" y="10" width="40" height="22" fill="#FFFDF8" transform="rotate(-2 30 20)"/><rect x="9" y="12" width="41" height="22" fill="#FBF7EE"/></g>
+<g class="mf-front"><path d="M3 16h54l-2 30q-.2 1.5-1.7 1.5H6.7Q5.2 47.5 5 46z" fill="url(#mf${u})"/>
+<rect x="15" y="24" width="30" height="17" rx="1.5" fill="#FFFEFA" stroke="rgba(0,0,0,.08)"/>
+<text x="30" y="37.6" text-anchor="middle" font-family="-apple-system, SF Pro Display, Inter, system-ui, sans-serif" font-weight="700" font-size="14.5" fill="#1F1C17">${k}</text></g></svg><span>${s.name}</span></button>`;
+}
 R.home=(P,route,idx)=>{
   const d=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
   const ideas=mem.ideas.slice().sort((a,b)=>ideaUpd(b)-ideaUpd(a)), cold=ideas.filter(isCold).length;
@@ -1148,7 +1170,7 @@ R.home=(P,route,idx)=>{
       </button>
       <div class="tile wide">
         <button class="tile-h" data-go="shelf"><h3>Картотека шуток ${ICON.chev}</h3></button>
-        <div class="bcab"><div class="top"></div><div class="in"></div><div class="row">${STATUS.map(s=>`<button class="bnd fb" data-st="${s.id}" style="--c:#24211D;height:${({idea:134,draft:138,tested:132,works:136,dead:128})[s.id]}px" aria-label="${s.name}: ${cnt(s.id)}"><span class="lab"><span class="nm">${s.name}</span><span class="num">${cnt(s.id)}</span></span><span class="hole"></span></button>`).join('')}<div class="bpile" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div></div><div class="bot"></div></div>
+        <div class="mfrow">${STATUS.map(s=>mfold(s,cnt(s.id))).join('')}</div>
       </div>
     </div>
     ${weekCard()}
@@ -1156,13 +1178,16 @@ R.home=(P,route,idx)=>{
   bindCapture($,v=>{ mem.ideas.push({id:uid(),text:v,steps:[],at:Date.now(),upd:Date.now()}); save(); toast('Идея записана'); refresh(); });
   promptCycle(P); typeNames(P);
   P.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>push({r:b.dataset.go}));
-  P.querySelectorAll('.bnd[data-st]').forEach(b=>b.onclick=()=>{
+  P.querySelectorAll('.mf[data-st]').forEach(b=>b.onclick=()=>{
     if(busy) return;
     const st=b.dataset.st;
     if(reduce()) return push({r:'folder',id:st},'rise');
-    busy=true; b.style.zIndex=3;
-    b.animate([{transform:'none'},{transform:'translateY(-10px) rotate(-4deg)',offset:.45},{transform:'translateY(-22px) scale(1.12) rotate(0deg)'}],{duration:380,easing:'cubic-bezier(.3,.7,.2,1)',fill:'forwards'});
-    setTimeout(()=>{ zoomRect=b.getBoundingClientRect(); busy=false; push({r:'folder',id:st},'zoom'); },360);
+    busy=true; b.style.position='relative'; b.style.zIndex=3;
+    const svg=b.querySelector('.mf-svg');
+    svg.animate([{transform:'none'},{transform:'translateY(-8px) scale(1.14)'}],{duration:360,easing:SPRING,fill:'forwards'});
+    b.querySelector('.mf-sheets').animate([{transform:'none'},{transform:'translateY(-9px) rotate(-3deg)'}],{duration:320,delay:60,easing:SPRING,fill:'forwards'});
+    b.querySelector('.mf-front').animate([{transform:'none'},{transform:'translateY(1.5px) skewX(-3deg)'}],{duration:300,delay:60,easing:SPRING,fill:'forwards'});
+    setTimeout(()=>{ zoomRect=svg.getBoundingClientRect(); busy=false; push({r:'folder',id:st},'zoom'); },420);
   });
   lastFolder=null;
 };
