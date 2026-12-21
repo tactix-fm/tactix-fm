@@ -441,6 +441,11 @@ audio{width:100%;height:36px;margin-top:8px}
 .sw-act .dead{background:#8C8475}.sw-act .del{background:var(--red)}
 .sw-act button:active{filter:brightness(.9)}
 .sw-hint{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
+.sw[data-dir="r"] .sw-act{right:auto;left:0;flex-direction:row-reverse}
+.sw.far .sw-act .dead{flex:0;padding:0;overflow:hidden}
+.sw.far .sw-act{width:100%}
+.sw.far .sw-act .del{transition:none}
+.sw-act{transition:opacity .15s,width .2s}
 </style>
 <div id="stage"></div>
 
@@ -841,23 +846,34 @@ const SW_W=172;
 function collapse(el){ return reduce()? Promise.resolve() : el.animate([{height:el.offsetHeight+'px',opacity:1,marginTop:getComputedStyle(el).marginTop},{height:'0px',opacity:0,marginTop:'0px'}],{duration:320,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished; }
 function swipeRows(P,onTap,onAct){
   let openEl=null;
-  const open=sw=>{ sw.classList.add('open'); sw.querySelector('.sw-front').style.transform=`translateX(${-SW_W}px)`; openEl=sw; };
-  const close=sw=>{ sw.classList.remove('open'); sw.querySelector('.sw-front').style.transform=''; if(openEl===sw) openEl=null; };
+  const setX=(sw,x)=>{ sw.querySelector('.sw-front').style.transform=x?`translateX(${x}px)`:''; };
+  const open=(sw,dir)=>{ sw.classList.add('open'); sw.dataset.dir=dir; setX(sw,dir==='r'?SW_W:-SW_W); openEl=sw; };
+  const close=sw=>{ sw.classList.remove('open','reveal','far'); setX(sw,0); if(openEl===sw) openEl=null; };
+  const act=async(sw,a)=>{ const ok=await onAct(a,sw.dataset.id); if(ok){ await collapse(sw); refresh(); } else close(sw); };
   P.querySelectorAll('.sw').forEach(sw=>{
     const fr=sw.querySelector('.sw-front'); let x0=0,y0=0,dx=0,mode=null,base=0;
-    fr.addEventListener('touchstart',e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; dx=0; mode=null; base=sw.classList.contains('open')?-SW_W:0; if(openEl&&openEl!==sw) close(openEl); },{passive:true});
+    fr.addEventListener('touchstart',e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; dx=0; mode=null;
+      base=sw.classList.contains('open')? (sw.dataset.dir==='r'?SW_W:-SW_W) : 0;
+      if(openEl&&openEl!==sw) close(openEl); },{passive:true});
     fr.addEventListener('touchmove',e=>{
       const t=e.touches[0], mx=t.clientX-x0, my=t.clientY-y0;
-      if(!mode){ if(Math.abs(mx)>8||Math.abs(my)>8){ mode=Math.abs(mx)>Math.abs(my)*1.2 && (mx<0||base<0) ? 'h':'v'; if(mode==='h') fr.style.transition='none'; } }
+      if(!mode){ if(Math.abs(mx)>8||Math.abs(my)>8){ mode=Math.abs(mx)>Math.abs(my)*1.1?'h':'v'; if(mode==='h') fr.style.transition='none'; } }
       if(mode!=='h') return;
-      e.preventDefault(); dx=mx;
-      let x=Math.min(0,base+dx); if(x<-SW_W) x=-SW_W+(x+SW_W)*.3;
+      e.preventDefault(); e.stopPropagation(); dx=mx;
+      const w=sw.offsetWidth, x=base+dx, dir=x>0?'r':'l', far=Math.abs(x)>w*.6;
+      sw.dataset.dir=dir; sw.classList.toggle('reveal',Math.abs(x)>8); sw.classList.toggle('far',far);
       fr.style.transform=`translateX(${x}px)`;
-      sw.classList.toggle('reveal',x<-8);
     },{passive:false});
-    fr.addEventListener('touchend',()=>{ fr.style.transition=''; if(mode==='h'){ sw._moved=true; setTimeout(()=>sw._moved=false,80); (base+dx< -64)? open(sw) : close(sw); } });
+    fr.addEventListener('touchend',()=>{ fr.style.transition='';
+      if(mode!=='h') return;
+      sw._moved=true; setTimeout(()=>sw._moved=false,80);
+      const x=base+dx, w=sw.offsetWidth;
+      if(Math.abs(x)>w*.6){ setX(sw,(x>0?1:-1)*w); act(sw,'del'); }
+      else if(Math.abs(x)>56) open(sw,x>0?'r':'l');
+      else close(sw);
+    });
     fr.addEventListener('click',()=>{ if(sw._moved) return; if(sw.classList.contains('open')) return close(sw); onTap(sw.dataset.id); });
-    sw.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{ const ok=await onAct(b.dataset.act,sw.dataset.id); if(ok){ await collapse(sw); refresh(); } else close(sw); });
+    sw.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(sw,b.dataset.act));
   });
 }
 const ICON_TRASH='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
@@ -884,7 +900,7 @@ R.ideas=(P,route,idx)=>{
           <span class="pill" style="background:transparent;color:var(--muted)">${daysAgo(ideaUpd(i))}</span>
         </div>
       </button></div>`;}).join('')}</div>
-    ${list.length? '<div class="sw-hint">← смахните идею влево, чтобы удалить или выбросить</div>':''}`});
+    ${list.length? '<div class="sw-hint">Смахните идею вправо или влево, чтобы удалить или выбросить</div>':''}`});
   bindCapture($,v=>{ mem.ideas.push({id:uid(),text:v,steps:[],at:Date.now(),upd:Date.now()}); save(); toast('Идея записана'); refresh(); });
   segKnob(P);
   P.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ route.f=b.dataset.f; refresh(); });
