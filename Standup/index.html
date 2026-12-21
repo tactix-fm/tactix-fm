@@ -431,6 +431,16 @@ audio{width:100%;height:36px;margin-top:8px}
 .mini .fb{position:relative;z-index:1}
 .mini .mp{position:absolute;left:22%;right:22%;top:12px;height:34px;border-radius:2px;background:#FFFDF8;box-shadow:0 1px 3px rgba(60,40,10,.25);opacity:0;z-index:0;pointer-events:none}
 .mini .mp::after{content:"";position:absolute;left:4px;right:6px;top:5px;height:8px;background:repeating-linear-gradient(rgba(31,28,23,.2) 0 1px,transparent 1px 3px)}
+.sw{position:relative;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);background:var(--sheet)}
+.sw+.sw{margin-top:10px}
+.sw .note{box-shadow:none;border-radius:16px}
+.sw-front{position:relative;z-index:1;transition:transform .38s var(--ease);touch-action:pan-y;will-change:transform}
+.sw-act{position:absolute;top:0;right:0;bottom:0;width:172px;display:flex;opacity:0;transition:opacity .15s}
+.sw.reveal .sw-act,.sw.open .sw-act{opacity:1}
+.sw-act button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;font-size:12px;font-weight:600;line-height:1.15;text-align:center;padding:0 6px}
+.sw-act .dead{background:#8C8475}.sw-act .del{background:var(--red)}
+.sw-act button:active{filter:brightness(.9)}
+.sw-hint{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
 </style>
 <div id="stage"></div>
 
@@ -820,6 +830,38 @@ R.home=(P,route,idx)=>{
   lastFolder=null;
 };
 
+function ideaToJoke(i,status){
+  const steps=i.steps||[], texts=[i.text,...steps.map(s=>s.text)].filter(Boolean);
+  const j=newJoke({topic:status==='dead'?(texts[0]||'').slice(0,40):'',premise:texts[texts.length-1]||'',audio:i.audio||null,fromIdea:true,status:status||(steps.length?'draft':'idea'),
+    thread:[{text:i.text,audio:i.audio||null,dur:i.dur,at:i.at},...steps]});
+  mem.ideas=mem.ideas.filter(x=>x.id!==i.id); save(); return j;
+}
+function deleteIdea(i){ [i.audio,...(i.steps||[]).map(s=>s.audio)].filter(Boolean).forEach(audioDel); mem.ideas=mem.ideas.filter(x=>x.id!==i.id); save(); }
+const SW_W=172;
+function collapse(el){ return reduce()? Promise.resolve() : el.animate([{height:el.offsetHeight+'px',opacity:1,marginTop:getComputedStyle(el).marginTop},{height:'0px',opacity:0,marginTop:'0px'}],{duration:320,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished; }
+function swipeRows(P,onTap,onAct){
+  let openEl=null;
+  const open=sw=>{ sw.classList.add('open'); sw.querySelector('.sw-front').style.transform=`translateX(${-SW_W}px)`; openEl=sw; };
+  const close=sw=>{ sw.classList.remove('open'); sw.querySelector('.sw-front').style.transform=''; if(openEl===sw) openEl=null; };
+  P.querySelectorAll('.sw').forEach(sw=>{
+    const fr=sw.querySelector('.sw-front'); let x0=0,y0=0,dx=0,mode=null,base=0;
+    fr.addEventListener('touchstart',e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; dx=0; mode=null; base=sw.classList.contains('open')?-SW_W:0; if(openEl&&openEl!==sw) close(openEl); },{passive:true});
+    fr.addEventListener('touchmove',e=>{
+      const t=e.touches[0], mx=t.clientX-x0, my=t.clientY-y0;
+      if(!mode){ if(Math.abs(mx)>8||Math.abs(my)>8){ mode=Math.abs(mx)>Math.abs(my)*1.2 && (mx<0||base<0) ? 'h':'v'; if(mode==='h') fr.style.transition='none'; } }
+      if(mode!=='h') return;
+      e.preventDefault(); dx=mx;
+      let x=Math.min(0,base+dx); if(x<-SW_W) x=-SW_W+(x+SW_W)*.3;
+      fr.style.transform=`translateX(${x}px)`;
+      sw.classList.toggle('reveal',x<-8);
+    },{passive:false});
+    fr.addEventListener('touchend',()=>{ fr.style.transition=''; if(mode==='h'){ sw._moved=true; setTimeout(()=>sw._moved=false,80); (base+dx< -64)? open(sw) : close(sw); } });
+    fr.addEventListener('click',()=>{ if(sw._moved) return; if(sw.classList.contains('open')) return close(sw); onTap(sw.dataset.id); });
+    sw.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{ const ok=await onAct(b.dataset.act,sw.dataset.id); if(ok){ await collapse(sw); refresh(); } else close(sw); });
+  });
+}
+const ICON_TRASH='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const ICON_BIN='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9M10 13h4"/></svg>';
 R.ideas=(P,route,idx)=>{
   route.f=route.f||'all';
   let list=mem.ideas.slice().sort((a,b)=>ideaUpd(b)-ideaUpd(a)); const cold=list.filter(isCold).length;
@@ -830,7 +872,9 @@ R.ideas=(P,route,idx)=>{
     ${cold? `<div class="seg"><span class="knob"></span><button data-f="all" class="${route.f==='all'?'on':''}">Все · ${mem.ideas.length}</button><button data-f="cold" class="${route.f==='cold'?'on':''}">Остыли · ${cold}</button></div>`:''}
     ${list.length? '' : `<div class="empty"><span class="mono">¯\\_(ツ)_/¯</span>Записывайте даже сырые мысли — потом их можно разогнать.</div>`}
     <div class="list-in">${list.map((i,k)=>{ const n=(i.steps||[]).length, last=n? i.steps[n-1]:null; return `
-      <button class="note press" data-id="${i.id}" style="animation-delay:${Math.min(k,8)*40}ms">
+      <div class="sw" data-id="${i.id}" style="animation-delay:${Math.min(k,8)*40}ms">
+        <div class="sw-act"><button class="dead" data-act="dead">${ICON_BIN}<span>В выброшенные</span></button><button class="del" data-act="del">${ICON_TRASH}<span>Удалить</span></button></div>
+        <button class="note sw-front">
         <div class="tx">${i.text? esc(i.text) : '<span class="muted">Голосовая заметка</span>'}</div>
         ${last?.text? `<div class="sub">→ ${esc(last.text)}</div>`:''}
         <div class="meta">
@@ -839,11 +883,16 @@ R.ideas=(P,route,idx)=>{
           ${isCold(i)? '<span class="pill cold">остыла</span>':''}
           <span class="pill" style="background:transparent;color:var(--muted)">${daysAgo(ideaUpd(i))}</span>
         </div>
-      </button>`;}).join('')}</div>`});
+      </button></div>`;}).join('')}</div>
+    ${list.length? '<div class="sw-hint">← смахните идею влево, чтобы удалить или выбросить</div>':''}`});
   bindCapture($,v=>{ mem.ideas.push({id:uid(),text:v,steps:[],at:Date.now(),upd:Date.now()}); save(); toast('Идея записана'); refresh(); });
   segKnob(P);
   P.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ route.f=b.dataset.f; refresh(); });
-  P.querySelectorAll('.note[data-id]').forEach(b=>b.onclick=()=>push({r:'idea',id:b.dataset.id}));
+  swipeRows(P, id=>push({r:'idea',id}), async(act,id)=>{
+    const i=idea(id); if(!i) return false;
+    if(act==='del'){ if(!await ask('Удалить идею со всей историей?')) return false; deleteIdea(i); toast('Идея удалена'); return true; }
+    ideaToJoke(i,'dead'); toast('Отправлено в «Выброшена»'); return true;
+  });
 };
 function segKnob(P){ const s=P.querySelector('.seg'); if(!s) return; const on=s.querySelector('.on'), k=s.querySelector('.knob'); requestAnimationFrame(()=>{ k.style.left=on.offsetLeft+'px'; k.style.width=on.offsetWidth+'px'; }); }
 
@@ -874,13 +923,7 @@ R.idea=(P,route,idx)=>{
   $('.capture .save').textContent='Добавить';
   P.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const ta=$('.capture textarea'); ta.value=b.textContent+' — '+ta.value; ta.dispatchEvent(new Event('input',{bubbles:true})); ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); });
   P.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ if(!await ask('Удалить этот шаг?')) return; const s=i.steps.splice(+b.dataset.del,1)[0]; if(s?.audio) audioDel(s.audio); touch(); refresh(); });
-  $('[data-tojoke]').onclick=()=>{
-    const texts=[i.text,...i.steps.map(s=>s.text)].filter(Boolean);
-    const j=newJoke({premise:texts[texts.length-1]||'',audio:i.audio||null,fromIdea:true,status:i.steps.length?'draft':'idea',
-      thread:[{text:i.text,audio:i.audio||null,dur:i.dur,at:i.at},...i.steps]});
-    mem.ideas=mem.ideas.filter(x=>x.id!==i.id); save();
-    replaceTop({r:'joke',id:j.id}); toast('Последний шаг стал предпосылкой');
-  };
+  $('[data-tojoke]').onclick=()=>{ const j=ideaToJoke(i); replaceTop({r:'joke',id:j.id}); toast('Последний шаг стал предпосылкой'); };
   $('[data-delidea]').onclick=async()=>{ if(!await ask('Удалить идею со всей историей?')) return; [i.audio,...i.steps.map(s=>s.audio)].filter(Boolean).forEach(audioDel); mem.ideas=mem.ideas.filter(x=>x.id!==i.id); save(); pop(); };
 };
 
