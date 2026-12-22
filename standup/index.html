@@ -567,7 +567,19 @@ audio{width:100%;height:36px;margin-top:8px}
 .jk-text:focus{border-color:rgba(31,28,23,.35)}
 .jk-task{margin:14px 0 12px;font-size:16px;line-height:1.45;font-weight:500}
 .jk-task span{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
-.jk-next.off{background:#CFC8BC;color:#FFFDF8;box-shadow:none}
+.jk-topic{display:block;width:100%;box-sizing:border-box;padding:12px 16px;border-radius:16px;border:1.5px solid transparent;background:var(--card,#FFFDF8);box-shadow:0 1px 0 rgba(0,0,0,.03),0 6px 16px rgba(70,52,22,.06);font:700 22px/1.25 var(--ui);color:var(--ink);outline:none;-webkit-appearance:none}
+.jk-topic::placeholder{color:#B3A994;font-weight:600}
+.jk-topic:focus,.jk-text:focus{border-color:rgba(31,28,23,.35)}
+.jk-text::placeholder{color:#A59B88}
+.jk-saved{margin:8px 4px 0}
+.jk-lab{display:flex;align-items:center;gap:8px;margin:4px 4px 10px;font:700 19px/1.2 var(--ui);color:var(--ink);letter-spacing:-.01em}
+.jk-lab::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--red,#C5372C)}
+.jk-go{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.jk-go .jk-why{margin:0;text-align:left}
+.jk-next{margin-left:auto;padding:9px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 14px var(--ui);-webkit-tap-highlight-color:transparent}
+.jk-next:active{background:rgba(31,28,23,.06)}
+.jk-next.off{border-color:#CFC8BC;color:#B3AA9B}
+.jk-task{font-size:15px!important}
 .jk-more{margin-top:14px}
 .jk-more summary{list-style:none;cursor:pointer;font-size:15px;font-weight:600;color:var(--ink2);padding:8px 2px;display:flex;align-items:center;gap:6px}
 .jk-more summary::-webkit-details-marker{display:none}
@@ -1434,15 +1446,16 @@ R.joke=(P,route,idx)=>{
   const extra=!!(j.actout||j.notes);
   const $=shell(P,idx,{title:j.topic||'Новая шутка',large:false,body:`
     ${st.flagged&&!dead? `<div class="hint" style="margin:0 0 14px">Шутка провалилась ${st.flops} раза. Перепишите её или выбросите.</div>`:''}
-    <span class="flabel">Тема</span>
-    <input class="ink-in title-in" data-k="topic" value="${esc(j.topic)}" placeholder="О чём шутка">
-    <span class="flabel" style="margin-top:18px">Текст шутки</span>
+    <span class="jk-lab">Тема</span>
+    <input class="jk-topic" data-k="topic" value="${esc(j.topic)}" placeholder="О чём шутка?">
+    <span class="jk-lab" style="margin-top:22px">Текст шутки</span>
     <textarea class="jk-text ${j.status==='idea'&&!(j.premise||'').trim()?'need':''}" data-k="premise" placeholder="Напишите, как вы рассказываете эту шутку…">${esc(j.premise)}</textarea>
+    <div class="jk-saved small muted" data-saved>Всё сохраняется само, пока вы пишете</div>
     <div class="group jk-st ${dead?'dead':''}">
       <div class="jk-where"><span class="jk-fi"></span><div class="grow"><div class="small muted">${dead?'Шутка в папке':'Шаг '+(pi+1)+' из 4 · папка'}</div><div class="jk-nm">${esc(stName(j.status))}</div></div>
         ${dead? '' : `<div class="jk-dots">${PIPE.map((s,k)=>`<i class="${k<=pi?'on':''}"></i>`).join('')}</div>`}</div>
       ${dead? `<button class="btn pri full" data-move="${j.prevStatus&&j.prevStatus!=='dead'?j.prevStatus:'draft'}">Вернуть из выброшенных</button>`
-        : nx? `<div class="jk-task"><span>Что сейчас делать</span>${nx.task}</div><button class="btn pri full jk-next" data-move="${nx.to}">${nx.btn} →</button><div class="small muted jk-why" data-why></div>`
+        : nx? `<div class="jk-task"><span>Что сейчас делать</span>${nx.task}</div><div class="jk-go"><div class="small muted jk-why" data-why>Когда будет готово:</div><button class="jk-next" data-move="${nx.to}">${nx.btn} →</button></div>`
         : `<div class="jk-done">Готова к выступлениям — добавляйте её в сет</div>`}
       <div class="jk-links">${PREV[j.status]? `<button data-move="${PREV[j.status]}">← Вернуть в «${stName(PREV[j.status])}»</button>`:'<span></span>'}${dead?'':'<button data-move="dead" class="jk-bin">Выбросить</button>'}</div>
     </div>
@@ -1456,11 +1469,12 @@ R.joke=(P,route,idx)=>{
   const upd=(k,v)=>{ j[k]=v; j.upd=Date.now(); save(); };
   const gate=()=>{ const b=P.querySelector('.jk-next'), w=P.querySelector('[data-why]'); if(!b||j.status!=='idea') return;
     const ok=!!(j.premise||'').trim(); b.disabled=!ok; b.classList.toggle('off',!ok);
-    if(w) w.textContent= ok? '' : 'Кнопка включится, когда появится текст шутки';
+    if(w) w.textContent= ok? 'Когда будет готово:' : 'Сначала напишите текст шутки';
     P.querySelector('.jk-text')?.classList.toggle('need',!ok); };
   gate();
   P.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{
     upd(el.dataset.k,el.value); gate();
+    { const sv=P.querySelector('[data-saved]'); if(sv){ sv.textContent='Сохранено ✓'; clearTimeout(sv._t); sv._t=setTimeout(()=>sv.textContent='Всё сохраняется само, пока вы пишете',1500); } }
     if(el.dataset.k==='topic'){ const t=el.value||'Новая шутка'; $('.bar-t').textContent=t; stack[idx].title=t; }
   }));
   P.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{
